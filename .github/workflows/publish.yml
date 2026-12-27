@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write # publish.sh pushes to gh-pages
+  pages: write # and the last step has it served
 
 concurrency:
   group: publish
@@ -45,3 +46,14 @@ jobs:
           key: ${{ runner.os }}-${{ hashFiles('website/Cargo.lock', 'website/src/**') }}
       - run: ./publish.sh
         working-directory: website
+      # GitHub Pages does not notice a push that a workflow makes.
+      - name: Ask GitHub Pages to serve it
+        run: |
+          pushed=$(git ls-remote origin refs/heads/gh-pages | cut -f 1)
+          served=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit)
+          if [ "$pushed" != "$served" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+        working-directory: website
+        env:
+          GH_TOKEN: ${{ github.token }}
