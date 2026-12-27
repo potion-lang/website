@@ -10,20 +10,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # publish.sh pushes to gh-pages
-  pages: write # and the last step has it served
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: publish
+  group: pages
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    env:
-      GIT_AUTHOR_NAME: github-actions[bot]
-      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-      GIT_COMMITTER_NAME: github-actions[bot]
-      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,16 +40,20 @@ jobs:
         with:
           path: website/target
           key: ${{ runner.os }}-${{ hashFiles('website/Cargo.lock', 'website/src/**') }}
-      - run: ./publish.sh
+      - run: cargo test --release --locked
         working-directory: website
-      # GitHub Pages does not notice a push that a workflow makes.
-      - name: Ask GitHub Pages to serve it
-        run: |
-          pushed=$(git ls-remote origin refs/heads/gh-pages | cut -f 1)
-          served=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit)
-          if [ "$pushed" != "$served" ]; then
-              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-          fi
+      - run: cargo run --release --locked -- build
         working-directory: website
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
