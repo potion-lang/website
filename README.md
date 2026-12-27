@@ -37,12 +37,17 @@ and open http://localhost:8000.
 
 ## Publishing
 
-`.github/workflows/publish.yml` builds and publishes the site after each push to
-`main`, and every three hours for changes in the other repositories. To
-publish at once, use "Run workflow" on the Actions page.
+```bash
+./publish.sh
+```
 
-GitHub stops the runs every three hours when this repository has had no
-commit for 60 days. The Actions page then has a button that starts them again.
+builds the site and pushes its files to the branch `gh-pages`, which GitHub Pages
+serves. Nothing does this by itself: run it after a change here, and after a
+change to the documentation in `potion`, `web` or `postgres`. It refuses
+work that is not on GitHub yet.
+
+`static/CNAME` tells GitHub Pages the site's domain, and `static/.nojekyll` to
+serve the files as they are.
 
 `static/fredoka.woff2` is the typeface [Fredoka](https://fonts.google.com/specimen/Fredoka),
 under the SIL Open Font License (`static/fredoka-LICENSE.txt`).
