@@ -1,0 +1,2 @@
+$ potion run Primes.potion is_prime 1000000007
+true

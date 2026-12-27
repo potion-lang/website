@@ -1,0 +1,4 @@
+/target
+/dist
+_build
+erl_crash.dump

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Potion</title>
+  <g transform="rotate(18 256 256)">
+    <rect x="212" y="36" width="88" height="70" rx="18" fill="#c9502f"/>
+    <path d="M200 110V172A152 152 0 1 0 312 172V110Z" fill="#fff6e5"/>
+    <rect x="172" y="86" width="168" height="50" rx="25" fill="#fff6e5"/>
+  </g>
+  <clipPath id="glass"><circle cx="238" cy="310" r="122"/></clipPath>
+  <g clip-path="url(#glass)"><path d="M90 330C124 338 142 324 150 296C156 274 156 250 158 226C172 246 186 270 208 278Q230 283 252 277C274 268 290 246 304 222C306 248 304 274 312 294C322 316 340 300 376 268V460H90Z" fill="#1d1b2e" stroke="#1d1b2e" stroke-width="12" stroke-linejoin="round"/></g>
+  <circle cx="228" cy="232" r="13" fill="#1d1b2e"/><circle cx="256" cy="200" r="8" fill="#1d1b2e"/>
+  <g transform="rotate(-4 232 332)">
+    <ellipse cx="192" cy="332" rx="24" ry="27" fill="#ffd34d"/><ellipse cx="192" cy="332" rx="8" ry="20" fill="#1d1b2e"/>
+    <ellipse cx="272" cy="332" rx="24" ry="27" fill="#ffd34d"/><ellipse cx="272" cy="332" rx="8" ry="20" fill="#1d1b2e"/>
+    <path d="M220 368h24l-12 13z" fill="#ff7a6b" stroke="#ff7a6b" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

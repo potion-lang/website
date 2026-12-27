@@ -1,0 +1,6 @@
+$ potion check Payments.potion
+error: this `match` does not cover `#pending`: add an arm for it, or `_ -> ...`
+ --> Payments.potion:5:16
+  |
+5 |         return match (payment) {
+  |                ^

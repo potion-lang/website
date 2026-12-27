@@ -1,0 +1,23 @@
+server Cart(user_id: int, items: list<string> = []) {
+    export call items(cart: Cart): list<string> {
+        return cart.items;
+    }
+
+    export cast add(cart: Cart, item: string): Cart {
+        return {...cart, items: [item, ...cart.items]};
+    }
+}
+
+supervisor App {
+    Cart(user_id: _);    // one cart per user, opened on first use
+}
+
+module Carts {
+    export function main(): list<string> {
+        App.start();
+        App.Cart(42).add("tea");
+        App.Cart(42).add("milk");
+        App.Cart(7).add("bread");
+        return App.Cart(42).items();
+    }
+}

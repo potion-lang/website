@@ -1,0 +1,6 @@
+$ potion check
+error: there is no column `nam` in `users` (did you mean `name`?)
+ --> src/Users.potion:5:38
+  |
+5 |         const query = sql"select id, nam from users where city = ${city}";
+  |                                      ^

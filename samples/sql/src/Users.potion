@@ -1,0 +1,8 @@
+struct User(id: int, name: string);
+
+module Users {
+    export function in_city(db: SqlDatabase, city: string) {
+        const query = sql"select id, nam from users where city = ${city}";
+        return db.all<User>(query);
+    }
+}

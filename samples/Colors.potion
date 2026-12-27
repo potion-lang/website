@@ -1,0 +1,14 @@
+extern elixir module String as Text {
+    function capitalize(text: string): string;
+}
+
+extern module binary {
+    function encode_hex(data: bytes): string;
+}
+
+module Colors {
+    export function main(): (string, string) {
+        const color = bytes[0xff, 0xb5, 0x2e];
+        return (Text.capitalize("yellow"), binary.encode_hex(color));
+    }
+}

@@ -1,0 +1,2 @@
+$ potion run Colors.potion main
+{<<"Yellow">>,<<"FFB52E">>}

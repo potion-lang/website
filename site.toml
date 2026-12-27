@@ -1,0 +1,104 @@
+# What the website is made of. `cargo run -- build` reads this file.
+
+address = "https://potion-lang.org"
+github = "https://github.com/potion-language"
+# Where "Tour" leads.
+tour = "https://tour.potion-lang.org"
+
+# The documentation: groups of pages, as the menu shows them. A page is a
+# Markdown file of a repository cloned next to this one, or, with `sections`,
+# only those `##` sections of it. `split` makes a page of each `##` section
+# of a file; `pages` lists them, under the headings as they stand in the file.
+# A section that no group lists goes into the group with `rest = true`.
+
+[[group]]
+title = "Start"
+pages = [
+    { file = "potion/README.md", sections = ["Install", "Quick start"], title = "Getting started", slug = "getting-started" },
+    { file = "potion/docs/cli.md" },
+    { file = "potion/docs/projects.md" },
+]
+
+[[group]]
+title = "Values and types"
+split = "potion/docs/language.md"
+intro = { title = "A first module", slug = "first-module" }
+pages = [
+    "Types",
+    "Numbers and conversions",
+    "Values in strings",
+    "Tuples",
+    "Lists",
+    "Maps",
+    "Structs",
+    "Union types",
+    "Recursive types",
+    "Generics",
+    "Interfaces",
+    "`bytes`: binary data",
+    "`unknown`",
+]
+
+[[group]]
+title = "Writing code"
+split = "potion/docs/language.md"
+pages = [
+    "Functions",
+    "Lambdas and function types",
+    "Statements",
+    "Operators",
+    "match",
+    "Named patterns",
+    "Narrowing",
+    "Constants",
+    "Annotations",
+    "Documentation comments",
+]
+
+[[group]]
+title = "Errors"
+split = "potion/docs/language.md"
+pages = ["`?` and `let ... else`", "`raise` and `try`", "`defer`", "Compile-time checks"]
+
+[[group]]
+title = "Processes"
+split = "potion/docs/language.md"
+pages = ["Processes", "Servers and supervisors", "Migrating state"]
+
+[[group]]
+title = "Programs"
+split = "potion/docs/language.md"
+rest = true
+pages = [
+    "Calling other modules",
+    "Types of other modules",
+    "Namespaces and `use`",
+    "Partial declarations",
+    "Packages",
+    "Tests",
+    "The lib",
+]
+
+[[group]]
+title = "Guides"
+pages = [
+    { file = "potion/docs/pure-functions.md" },
+    { file = "potion/docs/interop.md" },
+    { file = "potion/docs/sql.md" },
+    { file = "potion/docs/html.md" },
+    { file = "potion/docs/nodes.md" },
+]
+
+[[group]]
+title = "Packages"
+pages = [
+    { file = "web/README.md", slug = "potion-web" },
+    { file = "postgres/README.md", slug = "potion-postgres" },
+]
+
+[[group]]
+title = "About Potion"
+pages = [
+    { file = "potion/docs/limitations.md" },
+    { file = "potion/docs/internals.md" },
+]

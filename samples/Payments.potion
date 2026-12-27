@@ -1,0 +1,10 @@
+module Payments {
+    export type Payment = (#paid, float) | (#refused, string) | #pending;
+
+    export function describe(payment: Payment): string {
+        return match (payment) {
+            (#paid, amount) -> "Paid ${amount}",
+            (#refused, reason) -> "Refused: ${reason}",
+        };
+    }
+}

@@ -1,0 +1,6 @@
+[project]
+name = "users"
+
+[sql]
+dialect = "postgres"
+schema = "migrations"

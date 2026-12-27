@@ -1,0 +1,12 @@
+[package]
+name = "potion-website"
+version = "0.1.0"
+edition = "2021"
+description = "Builds potion-lang.org: the front page, and the documentation from the other repositories"
+publish = false
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"

@@ -1,0 +1,3 @@
+$ potion run Hello.potion main
+Hello, BEAM!
+ok

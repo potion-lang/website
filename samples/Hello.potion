@@ -1,0 +1,5 @@
+module Hello {
+    export function main(): void {
+        IO.println("Hello, BEAM!");
+    }
+}
