@@ -1,0 +1,47 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  # The documentation comes from other repositories: their changes are
+  # online within three hours, or at once with "Run workflow".
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # publish.sh pushes to gh-pages
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: website
+      - uses: actions/checkout@v7
+        with:
+          repository: potion-language/potion
+          path: potion
+      - uses: actions/checkout@v7
+        with:
+          repository: potion-language/web
+          path: web
+      - uses: actions/checkout@v7
+        with:
+          repository: potion-language/postgres
+          path: postgres
+      - uses: actions/cache@v6
+        with:
+          path: website/target
+          key: ${{ runner.os }}-${{ hashFiles('website/Cargo.lock', 'website/src/**') }}
+      - run: ./publish.sh
+        working-directory: website
