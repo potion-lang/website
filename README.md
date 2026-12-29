@@ -1,15 +1,15 @@
 # potion-lang.org
 
-The website of the [Potion](https://github.com/potion-language/potion)
+The website of the [Potion](https://github.com/potion-lang/potion)
 language: the front page and the documentation. It is a folder of plain files
 on GitHub Pages, made by the program in `src/`, which is written in Potion.
 
 The documentation is not written here. It comes from `docs/` and `README.md` of
-[potion](https://github.com/potion-language/potion), and from the READMEs of
-[web](https://github.com/potion-language/web) and
-[postgres](https://github.com/potion-language/postgres). Change it there.
+[potion](https://github.com/potion-lang/potion), and from the READMEs of
+[web](https://github.com/potion-lang/web) and
+[postgres](https://github.com/potion-lang/postgres). Change it there.
 
-The language tour is a site of its own, [tour](https://github.com/potion-language/tour).
+The language tour is a site of its own, [tour](https://github.com/potion-lang/tour).
 
 ## Try it
 

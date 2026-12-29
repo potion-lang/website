@@ -28,15 +28,15 @@ jobs:
           path: website
       - uses: actions/checkout@v7
         with:
-          repository: potion-language/potion
+          repository: potion-lang/potion
           path: potion
       - uses: actions/checkout@v7
         with:
-          repository: potion-language/web
+          repository: potion-lang/web
           path: web
       - uses: actions/checkout@v7
         with:
-          repository: potion-language/postgres
+          repository: potion-lang/postgres
           path: postgres
       - uses: erlef/setup-beam@v1
         with:
@@ -48,7 +48,7 @@ jobs:
           path: ~/potion
           key: potion-${{ runner.os }}-${{ hashFiles('website/potion-commit') }}
       - if: steps.compiler.outputs.cache-hit != 'true'
-        run: cargo install --locked --root ~/potion --git https://github.com/potion-language/potion --rev "$(cat website/potion-commit)" potion
+        run: cargo install --locked --root ~/potion --git https://github.com/potion-lang/potion --rev "$(cat website/potion-commit)" potion
       - run: echo ~/potion/bin >>"$GITHUB_PATH"
       - run: potion test
         working-directory: website

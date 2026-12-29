@@ -155,7 +155,7 @@ module Docs {
     /// Where a link of the file `from` leads on the website. Links between
     /// pages are relative, so that the site works at any address.
     function link(url: string, from: string, targets: Targets): Result<string, string> {
-        const github = Regex.captures(url, r"^https://github\.com/potion-language/([^/]+)/blob/main/(.*)$");
+        const github = Regex.captures(url, r"^https://github\.com/potion-lang/([^/]+)/blob/main/(.*)$");
         if (github == #none && Regex.matches(url, r"://|^mailto:")) {
             return Ok(url);
         }

@@ -1,7 +1,7 @@
 /// Builds potion-lang.org into `dist/`: `potion run Site build`.
 module Site {
     export const ADDRESS = "https://potion-lang.org";
-    export const GITHUB = "https://github.com/potion-language";
+    export const GITHUB = "https://github.com/potion-lang";
     export const TOUR = "https://tour.potion-lang.org";
 
     const OUT = "dist";
