@@ -1,0 +1,204 @@
+/// The documentation: Markdown files of the other repositories, cut into
+/// pages, with their links turned into links between those pages.
+module Docs {
+    /// A page before its links are known. `whole`: it stands for the file, as
+    /// all of it or as its start. `lifted`: it is a section on its own, so
+    /// its headings go up a level.
+    struct Plan(group: string, file: string, slug: string, sections: list<Section>, title: Option<string> = #none, whole: bool = true, lifted: bool = false) {
+        /// Is the page's first heading its title?
+        export function is_titled(p: Plan): bool -> p.lifted || match (p.parts()) {
+            [first, ..._] -> first.level == 1,
+            [] -> false,
+        };
+
+        export function parts(p: Plan): list<Part> -> List.flat_map(p.sections, s -> s.parts);
+    }
+
+    /// Where each file and each of its headings ended up: addresses from the
+    /// folder of another page.
+    struct Targets(files: map<string, string>, headings: map<(string, string), string>);
+
+    /// The pages, in the order of the menu.
+    export function pages(): list<Page> {
+        const plans = all_plans();
+        const slugs = [p in plans -> p.slug];
+        if (List.length(List.unique(slugs)) != List.length(slugs)) {
+            raise "two pages have the same address: ${String.join(List.sort(slugs), ", ")}";
+        }
+        const targets = Targets(
+            {p in plans if p.whole -> [p.file]: "../${p.slug}/"},
+            {p in plans, (part, i) in numbered(p.parts()) ->
+                [(p.file, part.anchor)]: i == 0 && p.is_titled() ? "../${p.slug}/" : "../${p.slug}/#${part.anchor}"}
+        );
+        return [p in plans -> page(p, targets)];
+    }
+
+    function numbered<T>(xs: list<T>): list<(T, int)> -> List.zip(xs, [n in 0..List.length(xs) - 1 -> n]);
+
+    function all_plans(): list<Plan> {
+        const [opening, ...sections] = Section.all(Contents.LANGUAGE) else {
+            raise "${Contents.LANGUAGE} is empty";
+        };
+        const groups = Contents.groups();
+        const listed = [g in groups, (heading: string) in g.pages -> heading];
+        missing(Contents.LANGUAGE, sections, listed);
+        // Sections that are new in the file get their page without a change here.
+        const rest = [s in sections if !List.contains(listed, s.heading) -> s];
+        for (const s in rest) {
+            Site.warn("src/Contents.potion does not list \"${s.heading}\" of ${Contents.LANGUAGE}: it goes to the end of \"${Contents.REST}\"");
+        }
+        return List.flat_map(groups, g -> [
+            ...List.flat_map(g.pages, entry -> match (entry) {
+                Opening(title, slug) -> [Plan(g.title, Contents.LANGUAGE, slug, [opening], title: Ok(title))],
+                d: Document -> [document(g.title, d)],
+                heading: string -> [s in sections if s.heading == heading -> lifted(g.title, s)],
+            }),
+            ...[s in rest if g.title == Contents.REST -> lifted(g.title, s)],
+        ]);
+    }
+
+    function lifted(group: string, s: Section): Plan {
+        const anchor = List.first([p in s.parts -> p.anchor]) ?? "";
+        const slug = anchor |> Regex.replace(r"-+", "-") |> Regex.replace(r"^-|-$", "");
+        return Plan(group, Contents.LANGUAGE, slug, [s], whole: false, lifted: true);
+    }
+
+    function document(group: string, d: Document): Plan {
+        const all = Section.all(d.file);
+        missing(d.file, all, d.sections);
+        const sections = d.sections == [] ? all : [s in all if List.contains(d.sections, s.heading) -> s];
+        return Plan(group, d.file, d.slug, sections, title: d.title, whole: d.sections == []);
+    }
+
+    function missing(file: string, sections: list<Section>, wanted: list<string>) {
+        const there = [s in sections -> s.heading];
+        for (const heading in wanted if !List.contains(there, heading)) {
+            Site.warn("${file} has no section \"${heading}\", which src/Contents.potion lists");
+        }
+    }
+
+    function page(plan: Plan, targets: Targets): Page {
+        const nothing = Part(0, "", "", "");
+        const [first, ...others] = plan.is_titled() ? plan.parts() : [nothing, ...plan.parts()] else {
+            raise "${plan.file} is empty";
+        };
+        const title = match (plan.title) {
+            Ok(title) -> Text.escape(title),
+            #none -> first.title,
+        };
+        const lift = plan.lifted ? 1 : 0;
+        const rest = [p in others -> {...p, level: p.level - lift}];
+        const line = List.first([s in plan.sections -> s.line]) ?? 1;
+        const texts = [{...first, level: 0, anchor: "", title: ""}, ...rest];
+        return Page(
+            group: plan.group,
+            slug: plan.slug,
+            title: title,
+            description: description(texts) ?? "${Text.plain(title)} in Potion, a typed language for the BEAM.",
+            body: String.join([p in texts -> "${heading(p)}${content(p.html, plan.file, targets)}"], ""),
+            headings: [p in rest if p.level <= 3 -> p],
+            texts: texts,
+            source: "${on_github(plan.file)}#L${line}"
+        );
+    }
+
+    /// The start of the first paragraph, for the search results of other sites.
+    function description(parts: list<Part>): Option<string> {
+        const [html] = Regex.captures(String.join([p in parts -> p.html], ""), r"<p>(.*?)</p>"s)? else {
+            return #none;
+        };
+        const text = Text.plain(html);
+        if (Regex.matches(text, r"^.{0,160}$")) {
+            return Ok(Regex.replace(text, r":+$", ""));
+        }
+        const start = Regex.find(text, r"^.{1,156}(?= )") ?? text;
+        return Ok("${start}...");
+    }
+
+    function heading(p: Part): string {
+        if (p.level == 0) {
+            return "";
+        }
+        const title = Html.raw(p.title);
+        const link = html"""<a class="anchor" href="#${p.anchor}" aria-label="Link to this section">#</a>""";
+        const tag = "h${p.level}";
+        return "<${tag} id=\"${p.anchor}\">${Html.to_string(html"${title} ${link}")}</${tag}>\n";
+    }
+
+    /// The HTML of a part, with coloured code and with links that lead somewhere.
+    function content(html: string, file: string, targets: Targets): string ->
+        html
+        |> Text.replace_each(r"<pre><code.*?</code></pre>"s, code_block)
+        |> Text.replace_each(r"<a href=\"[^\"]*\"", tag -> anchor_tag(tag, file, targets))
+        |> Regex.replace(r"<table>", "<div class=\"table\"><table>")
+        |> Regex.replace(r"</table>", "</table></div>");
+
+    /// (tabindex: a wide block scrolls, also with the keyboard.)
+    function code_block(block: string): string {
+        const Ok([language, code]) = Regex.captures(block, r"^<pre><code(?: class=\"language-([^\"]*)\")?>(.*)</code></pre>$"s) else {
+            return block;
+        };
+        return Html.to_string(html"""<pre tabindex="0"><code>${Highlight.code(language, Text.unescape(code))}</code></pre>""");
+    }
+
+    function anchor_tag(tag: string, file: string, targets: Targets): string {
+        const url = Text.unescape(Regex.replace(tag, r"^<a href=\"|\"$", ""));
+        return match (link(url, file, targets)) {
+            Ok(to) -> "<a href=\"${Text.escape(to)}\"",
+            Error(why) -> {
+                Site.warn("${file} links to ${url}, ${why}");
+                return tag;
+            },
+        };
+    }
+
+    /// Where a link of the file `from` leads on the website. Links between
+    /// pages are relative, so that the site works at any address.
+    function link(url: string, from: string, targets: Targets): Result<string, string> {
+        const github = Regex.captures(url, r"^https://github\.com/potion-language/([^/]+)/blob/main/(.*)$");
+        if (github == #none && Regex.matches(url, r"://|^mailto:")) {
+            return Ok(url);
+        }
+        const inside = match (github) {
+            Ok(parts) -> String.join(parts, "/"),
+            #none -> match (url) {
+                "#" + _ -> "${from}${url}",
+                _ -> resolved("${Path.parent(from)}/${url}"),
+            },
+        };
+        const (file, anchor) = match (Regex.captures(inside, r"^([^#]*)#(.*)$")) {
+            Ok([file, anchor]) -> (file, anchor),
+            _ -> (inside, ""),
+        };
+        const page = anchor == "" ? Map.get(targets.files, file) : Map.get(targets.headings, (file, anchor));
+        if (const Ok(to) = page) {
+            return Ok(to);
+        }
+        if (Map.has_key(targets.files, file)) {
+            return Error("a heading that is not there");
+        }
+        if (!File.exists(Path.join("..", file))) {
+            return Error("a file that is not there");
+        }
+        return Ok("${on_github(file)}${anchor == "" ? "" : "#${anchor}"}");
+    }
+
+    /// The path without its `.` and `..`.
+    function resolved(path: string): string {
+        let done: list<string> = [];     // last one first
+        for (const part in String.split(path, "/") if part != "." && part != "") {
+            done = part == ".." ? List.drop(done, 1) : [part, ...done];
+        }
+        return String.join(List.reverse(done), "/");
+    }
+
+    /// The address on GitHub of a file or folder, given from the folder of
+    /// the repositories.
+    function on_github(path: string): string {
+        const Ok([repository, inside]) = Regex.captures(path, r"^([^/]+)/(.+)$") else {
+            return "${Site.GITHUB}/${path}";
+        };
+        const kind = File.is_directory(Path.join("..", path)) ? "tree" : "blob";
+        return "${Site.GITHUB}/${repository}/${kind}/main/${inside}";
+    }
+}

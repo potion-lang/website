@@ -1,0 +1,124 @@
+/// The front page.
+module Home {
+    /// A file of samples/, coloured, and what the compiler or the program
+    /// says to it (`check.sh` compares that).
+    function program(file: string, output: string): Html -> html"""<div class="window"><p>${Path.name(file)}</p><pre tabindex="0"><code>${Highlight.code("potion", sample(file))}</code></pre><pre class="says" tabindex="0">${sample(output)}</pre></div>""";
+
+    function sample(file: string): string -> Regex.replace(Files.read(Path.join("samples", file)), r"\s+\z", "");
+
+    export function body(): Html -> html"""
+        <main>
+        <section class="hero">
+        <div class="wide">
+        <div>
+        <h1>A typed language for the BEAM</h1>
+        <p>Potion runs on the Erlang virtual machine, with its light processes and supervisors. The compiler checks your types, and turns pure functions into native code through Rust.</p>
+        <p class="actions"><a class="button" href="docs/getting-started/">Get started</a> <a class="button quiet" href="docs/first-module/">Read the language</a></p>
+        </div>
+        ${Html.raw(Files.read("src/bottle.svg"))}
+        </div>
+        </section>
+
+        <section class="feature">
+        <div class="wide">
+        <div>
+        <h2>A process for every cart</h2>
+        <p>A <code>server</code> is a process with a state. A supervisor starts it, and starts it again if it crashes. Here each user gets a cart of their own the moment someone asks for it.</p>
+        <p>Calls between processes are typed: <code>add</code> takes a string, and passing anything else is a compile error.</p>
+        <p><a href="docs/servers-and-supervisors/">Servers and supervisors</a></p>
+        </div>
+        ${program("Carts.potion", "Carts.out")}
+        </div>
+        </section>
+
+        <section class="feature other">
+        <div class="wide">
+        <div>
+        <h2>Forget a case, and it won’t compile</h2>
+        <p>A value can be one of several types. <code>match</code> takes it apart, and the compiler names the case you left out.</p>
+        <p>There is no null. A function that may find nothing returns <code>Option&lt;T&gt;</code>, one that may fail returns <code>Result&lt;T, E&gt;</code>, and <code>?</code> hands the error on.</p>
+        <p><a href="docs/union-types/">Union types</a>, <a href="docs/match/">match</a></p>
+        </div>
+        ${program("Payments.potion", "Payments.out")}
+        </div>
+        </section>
+
+        <section class="feature">
+        <div class="wide">
+        <div>
+        <h2>Write <code>pure</code>, get native code</h2>
+        <p>A pure function calls only other pure functions. Potion compiles it to Rust and loads it into the virtual machine. You write no Rust and no bindings.</p>
+        <figure>
+        <figcaption>Testing whether 2<sup>61</sup> − 1 is prime</figcaption>
+        <div class="bar"><span>On the BEAM</span><i style="width:100%"></i><b>31 µs</b></div>
+        <div class="bar native"><span>As native code</span><i style="width:32%"></i><b>10 µs</b></div>
+        </figure>
+        <p>It pays off for work that counts a lot, not for a single addition. <a href="docs/pure-functions/#performance">All measurements</a></p>
+        </div>
+        ${program("Primes.potion", "Primes.out")}
+        </div>
+        </section>
+
+        <section class="feature other">
+        <div class="wide">
+        <div>
+        <h2>SQL, checked against your tables</h2>
+        <p>The compiler reads your migrations. It finds the misspelled column, and a column that does not fit the struct, before the query ever runs.</p>
+        <p>What you put in <code>\${...}</code> is sent as a parameter, so it can’t change the query.</p>
+        <p><a href="docs/sql/">SQL queries</a>, <a href="docs/potion-postgres/">the Postgres package</a></p>
+        </div>
+        ${program("sql/src/Users.potion", "sql/Users.out")}
+        </div>
+        </section>
+
+        <section class="feature">
+        <div class="wide">
+        <div>
+        <h2>Erlang and Elixir are right there</h2>
+        <p>Declare the functions you need and call them. Potion checks what comes back, so a wrong declaration fails at the call and not three functions later.</p>
+        <p>Packages come from Hex, and Erlang and Elixir code can call your modules too.</p>
+        <p><a href="docs/interop/">Erlang and Elixir interop</a></p>
+        </div>
+        ${program("Colors.potion", "Colors.out")}
+        </div>
+        </section>
+
+        <section class="more">
+        <div class="wide">
+        <h2>Also in the bottle</h2>
+        <ul>
+        <li><a href="docs/potion-web/">Web servers</a> JSON APIs, HTML pages, forms, logins and WebSockets, in a package</li>
+        <li><a href="docs/migrating-state/">Updates without a restart</a> A running server’s state moves to the new version</li>
+        <li><a href="docs/nodes/">Several machines</a> Call a server on another node as if it were here</li>
+        <li><a href="docs/tests/">Tests</a> <code>test</code> blocks next to the code, run by <code>potion test</code></li>
+        <li><a href="docs/cli/#the-prompt">A prompt</a> Try an expression, or look into a running application</li>
+        <li><a href="${Site.GITHUB}/zed-potion">Editor support</a> A formatter, a language server and an extension for Zed</li>
+        </ul>
+        </div>
+        </section>
+
+        <section class="install" id="install">
+        <div class="wide">
+        <div>
+        <h2>Try it</h2>
+        <p>You need <a href="https://www.rust-lang.org/tools/install">Rust</a> and <a href="https://www.erlang.org/downloads">Erlang/OTP 29</a> or newer. On a Mac, <code>brew install rust erlang</code> gets both.</p>
+        <p>Potion is young, at version 0.1, and the language still changes. The <a href="docs/limitations/">known limitations</a> are written down.</p>
+        </div>
+        <div>
+        <div class="window"><p>Install the compiler</p><pre tabindex="0"><code>cargo install --git ${Site.GITHUB}/potion potion</code></pre></div>
+        ${program("Hello.potion", "Hello.out")}
+        </div>
+        </div>
+        </section>
+        </main>
+        <footer class="site">
+        <div class="wide">
+        <a href="docs/">Documentation</a>
+        <a href="${Site.TOUR}">Language tour</a>
+        <a href="${Site.GITHUB}">GitHub</a>
+        <a href="${Site.GITHUB}/potion/tree/main/examples">Examples</a>
+        <a href="${Site.GITHUB}/website">This website</a>
+        </div>
+        </footer>
+        """;
+}

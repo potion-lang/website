@@ -1,0 +1,32 @@
+/// Text and the HTML that `Markdown.to_html` writes. (There `<` and `>`
+/// always belong to a tag: those of the text are escaped, in attributes too.)
+module Text {
+    export function escape(text: string): string -> Html.to_string(html"${text}");
+
+    export function unescape(html: string): string ->
+        html
+        |> Regex.replace(r"&lt;", "<")
+        |> Regex.replace(r"&gt;", ">")
+        |> Regex.replace(r"&quot;", "\"")
+        |> Regex.replace(r"&#39;", "'")
+        |> Regex.replace(r"&amp;", "&");
+
+    /// What a reader sees, in one line. Paragraphs, cells and the like are
+    /// words apart, `<code>` in a word is not.
+    export function plain(html: string): string ->
+        html
+        |> Regex.replace(r"<(?!/?(?:a|code|em|strong)\b)[^>]*>", " ")
+        |> Regex.replace(r"<[^>]*>", "")
+        |> unescape()
+        |> Regex.replace(r"\s+", " ")
+        |> String.trim();
+
+    /// The text with `f` of each match in the match's place.
+    export function replace_each(text: string, pattern: regex, f: Fn<string, string>): string {
+        const [first, ...rest] = Regex.split(text, pattern) else {
+            return text;
+        };
+        const made = [(found, after) in List.zip(Regex.find_all(text, pattern), rest) -> "${f(found)}${after}"];
+        return String.join([first, ...made], "");
+    }
+}

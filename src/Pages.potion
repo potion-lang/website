@@ -1,0 +1,106 @@
+/// Every page of the site, around what `Docs` makes.
+module Pages {
+    const ABOUT = "Potion is a statically typed language for the Erlang virtual machine. Its pure functions compile to Rust.";
+
+    export function home(): Html -> frame("", "", "Potion: a typed language for the BEAM", ABOUT, "home", Home.body());
+
+    /// (It is shown at any address, so its links start at the root.)
+    export function missing(): Html -> frame("/", "404.html", "Not found - Potion", ABOUT, "", html"""
+        <main class="plain"><h1>There is no page here</h1><p>Its address may have changed. The <a href="/docs/">documentation</a> lists every page, and its search finds the rest.</p></main>
+        """);
+
+    /// The page with all pages, `/docs/`.
+    export function contents(pages: list<Page>): Html {
+        const about = "All pages of Potion's documentation: the language, its tools and packages.";
+        return frame("../", "docs/", "Documentation - Potion", about, "docs", html"""
+            <main class="contents"><h1>Documentation</h1><div class="groups">
+            ${[g in Contents.groups() -> html"""
+            <section><h2>${g.title}</h2><ul>
+            ${[p in pages if p.group == g.title -> html"<li><a href=\"${p.slug}/\">${Html.raw(p.title)}</a></li>"]}
+            </ul></section>
+            """]}
+            </div></main>
+            """);
+    }
+
+    /// A page of the documentation: the menu, the text, and the list of its
+    /// headings.
+    export function documentation(pages: list<Page>, page: Page, before: Option<Page>, after: Option<Page>): Html {
+        return frame("../../", "docs/${page.slug}/", "${page.plain_title()} - Potion", page.description, "docs", html"""
+            <div class="docs"><nav class="menu" id="menu" aria-label="Documentation">
+            ${[g in Contents.groups() -> html"""
+            <h2>${g.title}</h2><ul>
+            ${[p in pages if p.group == g.title -> html"<li><a href=\"../${p.slug}/\" aria-current=${p.slug == page.slug ? "page" : #none}>${Html.raw(p.title)}</a></li>"]}
+            </ul>
+            """]}
+            </nav><main><article><h1>${Html.raw(page.title)}</h1>
+            ${Html.raw(page.body)}</article><footer class="around">${step(before, "before", "prev", "Previous")}${step(after, "next", "next", "Next")}<p><a href="${page.source}">This page on GitHub</a></p></footer></main>
+            ${List.length(page.headings) > 1 ? headings(page) : #none}
+            </div>
+            """);
+    }
+
+    function step(to: Option<Page>, class: string, rel: string, text: string): Html -> match (to) {
+        Ok(p) -> html"""<a class="${class}" rel="${rel}" href="../${p.slug}/"><small>${text}</small>${Html.raw(p.title)}</a>""",
+        #none -> html"",
+    };
+
+    function headings(page: Page): Html -> html"""
+        <nav class="headings" aria-label="On this page"><h2>On this page</h2><ul>
+        ${[h in page.headings -> html"<li class=\"level-${h.level}\"><a href=\"#${h.anchor}\">${Html.raw(h.title)}</a></li>"]}
+        </ul></nav>
+        """;
+
+    /// A whole page around `body`. `root` leads from the page to the site's
+    /// start; `at` is the page's own address, from there.
+    function frame(root: string, at: string, title: string, description: string, kind: string, body: Html): Html {
+        const url = "${Site.ADDRESS}/${at}";
+        return html"""
+            <!doctype html>
+            <html lang="en">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>${title}</title>
+            <meta name="description" content="${description}">
+            <link rel="canonical" href="${url}">
+            <meta property="og:title" content="${title}">
+            <meta property="og:description" content="${description}">
+            <meta property="og:type" content="website">
+            <meta property="og:url" content="${url}">
+            <meta property="og:image" content="${Site.ADDRESS}/card.png">
+            <meta name="twitter:card" content="summary_large_image">
+            <meta name="color-scheme" content="light dark">
+            <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+            <link rel="preload" href="${root}fredoka.woff2" as="font" type="font/woff2" crossorigin>
+            <link rel="stylesheet" href="${root}style.css">
+            <script src="${root}theme.js"></script>
+            <script src="${root}site.js" defer></script>
+            </head>
+            <body class="${kind}" data-root="${root}">
+            <a class="skip" href="#content">Skip to the text</a>
+            <header>
+            <button type="button" id="open-menu" aria-controls="menu" aria-expanded="false" aria-label="Menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+            <a class="name" href="${root}./"><img src="${root}favicon.svg" alt="" width="32" height="32">Potion</a>
+            <nav aria-label="Site">
+            <button type="button" id="open-search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Search</span></button>
+            <a href="${root}docs/">Docs</a>
+            <a href="${Site.TOUR}">Tour</a>
+            <a href="${Site.GITHUB}">GitHub</a>
+            <button type="button" id="theme" aria-label="Dark theme" title="Light or dark"><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9 9.9 9.9 0 1 0 12.9 12.9.7.7 0 0 0-.9-.9z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
+            </nav>
+            </header>
+            <dialog id="search" aria-label="Search the documentation">
+            <input type="search" id="query" placeholder="Search the documentation" aria-label="Search the documentation" autocomplete="off" spellcheck="false">
+            <p id="search-state" role="status"></p>
+            <ol id="found"></ol>
+            </dialog>
+            <div id="content">
+            ${body}
+            </div>
+            </body>
+            </html>
+
+            """;
+    }
+}

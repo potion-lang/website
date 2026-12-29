@@ -1,0 +1,83 @@
+/// The menu of the documentation, in order. A page is a Markdown file of a
+/// repository cloned next to this one, or a `##` section of the language's
+/// documentation, which is one long file.
+module Contents {
+    export const LANGUAGE = "potion/docs/language.md";
+
+    /// Where a section of `LANGUAGE` goes that no group lists.
+    export const REST = "Programs";
+
+    export function groups(): list<Group> -> [
+        Group("Start", [
+            Document("potion/README.md", "getting-started", title: Ok("Getting started"), sections: ["Install", "Quick start"]),
+            Document("potion/docs/cli.md", "cli"),
+            Document("potion/docs/projects.md", "projects"),
+        ]),
+        Group("Values and types", [
+            Opening("A first module", "first-module"),
+            "Types",
+            "Numbers and conversions",
+            "Values in strings",
+            "Tuples",
+            "Lists",
+            "Maps",
+            "Structs",
+            "Union types",
+            "Recursive types",
+            "Tagged atoms",
+            "Generics",
+            "Interfaces",
+            "`bytes`: binary data",
+            "`unknown`",
+        ]),
+        Group("Writing code", [
+            "Functions",
+            "Lambdas and function types",
+            "Statements",
+            "Operators",
+            "match",
+            "Named patterns",
+            "Narrowing",
+            "Constants",
+            "Annotations",
+            "Documentation comments",
+        ]),
+        Group("Errors", ["`?` and `let ... else`", "`raise` and `try`", "`defer`", "Compile-time checks"]),
+        Group("Processes", ["Processes", "Servers and supervisors", "Migrating state"]),
+        Group("Programs", [
+            "Calling other modules",
+            "Types of other modules",
+            "Namespaces and `use`",
+            "Partial declarations",
+            "Provided values",
+            "Packages",
+            "Tests",
+            "The lib",
+        ]),
+        Group("Guides", [
+            Document("potion/docs/pure-functions.md", "pure-functions"),
+            Document("potion/docs/interop.md", "interop"),
+            Document("potion/docs/sql.md", "sql"),
+            Document("potion/docs/html.md", "html"),
+            Document("potion/docs/nodes.md", "nodes"),
+        ]),
+        Group("Packages", [
+            Document("web/README.md", "potion-web"),
+            Document("postgres/README.md", "potion-postgres"),
+        ]),
+        Group("About Potion", [
+            Document("potion/docs/limitations.md", "limitations"),
+            Document("potion/docs/internals.md", "internals"),
+        ]),
+    ];
+}
+
+/// Pages under one heading of the menu. A string is a section of
+/// `Contents.LANGUAGE`, with its heading as it stands in the file.
+struct Group(title: string, pages: list<string | Opening | Document>);
+
+/// The page of what stands above the first section of `Contents.LANGUAGE`.
+struct Opening(title: string, slug: string);
+
+/// The page of a file, at `docs/<slug>/`, or of only some of its sections.
+struct Document(file: string, slug: string, title: Option<string> = #none, sections: list<string> = []);

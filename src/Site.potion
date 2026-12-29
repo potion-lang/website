@@ -1,0 +1,61 @@
+/// Builds potion-lang.org into `dist/`: `potion run Site build`.
+module Site {
+    export const ADDRESS = "https://potion-lang.org";
+    export const GITHUB = "https://github.com/potion-language";
+    export const TOUR = "https://tour.potion-lang.org";
+
+    const OUT = "dist";
+
+    export function build(): string {
+        const pages = Docs.pages();
+        empty(OUT);
+        for (const name in Files.names("static")) {
+            Files.copy(Path.join("static", name), Path.join(OUT, name));
+        }
+        write("index.html", Pages.home());
+        write("404.html", Pages.missing());
+        write("docs/index.html", Pages.contents(pages));
+        const around: list<Option<Page>> = [p in pages -> Ok(p)];
+        const before: list<Option<Page>> = [#none, ...around];
+        const after: list<Option<Page>> = [...List.drop(around, 1), #none];
+        for (const ((page, back), next) in List.zip(List.zip(pages, before), after)) {
+            write("docs/${page.slug}/index.html", Pages.documentation(pages, page, back, next));
+        }
+        Files.write(Path.join(OUT, "search.json"), Json.encode([p in pages, entry in p.search() -> entry]));
+        Files.write(Path.join(OUT, "sitemap.xml"), sitemap(["", "docs/", ...[p in pages -> "docs/${p.slug}/"]]));
+        Files.write(Path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: ${ADDRESS}/sitemap.xml\n");
+        return "${List.length(pages) + 3} pages in ${OUT}";
+    }
+
+    /// Says what is wrong with the documentation; the site is built all the
+    /// same. (GitHub shows such a line on the page of the workflow's run.)
+    export function warn(text: string) {
+        const mark = Env.get("GITHUB_ACTIONS") == #none ? "warning: " : "::warning::";
+        IO.println("${mark}${text}");
+    }
+
+    function write(path: string, page: Html) {
+        Files.write(Path.join(OUT, path), Html.to_string(page));
+    }
+
+    function sitemap(paths: list<string>): string {
+        const urls = [p in paths -> "<url><loc>${ADDRESS}/${p}</loc></url>\n"];
+        return """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            ${String.join(urls, "")}</urlset>
+
+            """;
+    }
+
+    function empty(folder: string) {
+        match (file.del_dir_r(folder)) {
+            Ok() | Error(#enoent) -> {},
+            Error(why) -> raise "${folder} cannot be emptied: ${why}",
+        }
+    }
+}
+
+extern module file {
+    function del_dir_r(folder: string): Result<void, atom>;
+}

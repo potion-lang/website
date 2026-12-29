@@ -1,0 +1,15 @@
+partial struct Section {
+    test "cuts a file at its second headings, not in code" {
+        const text = "# T\n\nHi.\n\n## `a`: b\n\n### c\n\n````text\n```\n## no heading\n````\n\n## c\n";
+        const lines = [(line, _) in cut(text) -> line];
+        assert lines == [1, 5, 14];
+    }
+}
+
+partial struct Part {
+    test "makes the anchors of GitHub" {
+        assert anchor_of("? and let ... else") == "-and-let--else";
+        assert anchor_of("Clauses and -> bodies") == "clauses-and---bodies";
+        assert anchor_of("The pipe |>") == "the-pipe-";
+    }
+}

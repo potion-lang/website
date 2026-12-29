@@ -1,4 +1,5 @@
-/target
 /dist
 _build
 erl_crash.dump
+# (Left from the Rust program that built the site before.)
+/target

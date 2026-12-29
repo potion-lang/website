@@ -1,0 +1,10 @@
+/// A page of the documentation. `title`, `body` and the headings' titles are
+/// HTML; `source` is where the page is written, on GitHub.
+struct Page(group: string, slug: string, title: string, description: string, body: string, headings: list<Part>, texts: list<Part>, source: string) {
+    /// What the search looks through: for each part the page's title, the
+    /// part's own, its address below docs/, and its text.
+    export function search(p: Page): list<list<string>> -> [t in p.texts ->
+        [p.plain_title(), Text.plain(t.title), "${p.slug}/${t.anchor == "" ? "" : "#${t.anchor}"}", Text.plain(t.html)]];
+
+    export function plain_title(p: Page): string -> Text.plain(p.title);
+}

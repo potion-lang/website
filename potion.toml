@@ -1,0 +1,8 @@
+# The program that builds https://potion-lang.org. See README.md.
+
+[project]
+name = "website"
+version = "0.1.0"
+
+[build]
+no_nif = true

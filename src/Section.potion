@@ -1,0 +1,73 @@
+/// A `##` section of a Markdown file: its heading as the file writes it, with
+/// its backticks, and the line it is in. The first section of a file is what
+/// stands above the others, under its `#` heading.
+struct Section(heading: string, line: int, parts: list<Part>) {
+    /// The sections of the file.
+    export function all(file: string): list<Section> {
+        let used: map<string, int> = {};
+        let sections: list<Section> = [];
+        for (const (line, text) in cut(Files.read(Path.join("..", file)))) {
+            const heading = Regex.captures(text, r"^#+ +([^\n]*)") ?? [];
+            let parts: list<Part> = [];
+            for (const part in Part.all(Html.to_string(Markdown.to_html(text)))) {
+                // A heading that comes again gets a number, as on GitHub.
+                const times = Map.get(used, part.anchor) ?? 0;
+                used[part.anchor] = times + 1;
+                parts = [times == 0 ? part : {...part, anchor: "${part.anchor}-${times}"}, ...parts];
+            }
+            sections = [Section(String.trim(List.first(heading) ?? ""), line, List.reverse(parts)), ...sections];
+        }
+        return List.reverse(sections);
+    }
+
+    /// The text of each section, and the line it starts at.
+    function cut(text: string): list<(int, string)> {
+        let done: list<(int, string)> = [];
+        let start = 1;
+        let lines: list<string> = [];       // of the section, last one first
+        let fence = "";                     // what ends the code that is being read
+        let n = 0;
+        for (const line in String.split(text, "\n")) {
+            n += 1;
+            const marks = List.first(Regex.captures(line, r"^\s*(`{3,}|~{3,})") ?? []) ?? "";
+            if (fence != "") {
+                if (String.contains(marks, fence)) {
+                    fence = "";
+                }
+            } else if (marks != "") {
+                fence = marks;
+            } else if (n > 1 && Regex.matches(line, r"^##? ")) {
+                done = [(start, String.join(List.reverse(lines), "\n")), ...done];
+                start = n;
+                lines = [];
+            }
+            lines = [line, ...lines];
+        }
+        return List.reverse([(start, String.join(List.reverse(lines), "\n")), ...done]);
+    }
+}
+
+/// A heading of any level and what stands under it, up to the next one.
+/// `title` and `html` are HTML. (Level 0: what no heading is above.)
+struct Part(level: int, anchor: string, title: string, html: string) {
+    const HEADING = r"<h[1-6]>.*?</h[1-6]>"s;
+
+    export function all(html: string): list<Part> {
+        const [above, ...texts] = Regex.split(html, HEADING) else {
+            return [];
+        };
+        const parts = [(heading, text) in List.zip(Regex.find_all(html, HEADING), texts) -> under(heading, text)];
+        return String.trim(above) == "" ? parts : [Part(0, "", "", above), ...parts];
+    }
+
+    function under(heading: string, text: string): Part {
+        const Ok([level, title]) = Regex.captures(heading, r"^<h(.)>(.*)</h.>$"s) else {
+            raise "not a heading: ${heading}";
+        };
+        return Part(Int.parse(level) ?? 1, anchor_of(Text.plain(title)), title, text);
+    }
+
+    /// A heading's anchor, as GitHub makes it: the files link to these.
+    function anchor_of(title: string): string ->
+        String.lower(title) |> Regex.replace(r"[^\w -]", "") |> Regex.replace(r" ", "-");
+}

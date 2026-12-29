@@ -1,0 +1,34 @@
+/// Files that must be there: what goes wrong with one ends the build.
+module Files {
+    export function read(path: string): string -> match (File.read(path)) {
+        Ok(text) -> text,
+        Error(why) -> raise "${path}: ${reason(why)}",
+    };
+
+    export function names(folder: string): list<string> -> match (File.list(folder)) {
+        Ok(names) -> names,
+        Error(why) -> raise "${folder}: ${reason(why)}",
+    };
+
+    /// Makes the folders that are missing, too.
+    export function write(path: string, text: string) {
+        done(path, File.make_dir(Path.parent(path)));
+        done(path, File.write(path, text));
+    }
+
+    export function copy(from: string, to: string) {
+        done(to, File.make_dir(Path.parent(to)));
+        done(to, File.copy(from, to));
+    }
+
+    function done(path: string, result: Result<void, File.FileError>) {
+        if (const Error(why) = result) {
+            raise "${path}: ${reason(why)}";
+        }
+    }
+
+    function reason(why: File.FileError): string -> match (why) {
+        (#other, text) -> text,
+        why: atom -> Atom.to_string(why),
+    };
+}

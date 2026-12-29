@@ -1,0 +1,33 @@
+partial module Highlight {
+    // The colours alone: `[kind text]`.
+    function seen(language: string, text: string): string ->
+        Html.to_string(code(language, text))
+        |> Regex.replace(r"<span class=\"t-(\w+)\">", "[$1 ")
+        |> Regex.replace(r"</span>", "]")
+        |> Text.unescape();
+
+    test "colours Potion" {
+        assert seen("potion", "const x: int = 1..9;") == "[keyword const] x: [type int] = [number 1]..[number 9];";
+        assert seen("potion", "Ok(#none) // why") == "[type Ok]([atom #none]) [comment // why]";
+        assert seen("potion", "m.type") == "m.type";
+        assert seen("potion", "[x, ...rest]") == "[x, ...rest]";
+    }
+
+    test "colours the code inside a string" {
+        assert seen("potion", "\"a \${f({b: 1})} c\";") == "[string \"a ][hole \${]f({b: [number 1]})[hole }][string  c\"];";
+        assert seen("potion", "\"\${x\"\ny") == "[string \"][hole \${]x[string \"]\ny";
+    }
+
+    test "colours other languages" {
+        assert seen("sql", "SELECT 'a' -- why") == "[keyword SELECT] [string 'a'] [comment -- why]";
+        assert seen("bash", "a#b # c") == "a#b [comment # c]";
+        assert seen("text", "a < 1") == "a < 1";
+    }
+
+    test "keeps every character" {
+        for (const text in ["\"\"\"\n é \${a} \\\" \"\"\" x", "\"open", "sql\"select \${x}\n from t\"", "r\"\\d+\"i", "#", "@", "\\", "\"a\\"]) {
+            const shown = Regex.replace(Html.to_string(code("potion", text)), r"<[^>]*>", "");
+            assert Text.unescape(shown) == text;
+        }
+    }
+}

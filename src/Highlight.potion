@@ -1,0 +1,136 @@
+/// Colours code while the site is built, so that pages need no script for it.
+/// It looks at words and signs only, not at the grammar: most code in the
+/// documentation is a piece of a file, which a parser would not take.
+module Highlight {
+    /// The code as HTML, each coloured piece in a `<span class="t-...">`.
+    export function code(language: string, text: string): Html {
+        const code = Regex.replace(text, r"\s+\z", "");
+        if (language == "potion") {
+            const (_, out) = potion(code, #none, []);
+            return html"${List.reverse(out)}";
+        }
+        return match (written(language)) {
+            Ok(l) -> html"${[t in Regex.find_all(code, l.tokens) -> piece(kind_in(l, t), t)]}",
+            #none -> html"${code}",
+        };
+    }
+
+    type Kind = #comment | #string | #hole | #atom | #keyword | #number | #type | #none;
+
+    function piece(kind: Kind, text: string): Html ->
+        kind == #none || text == "" ? html"${text}" : html"<span class=\"t-${kind}\">${text}</span>";
+
+    // Potion.
+
+    const KEYWORDS = r"^(?:after|as|assert|break|call|cast|const|continue|defer|else|export|extern|elixir|false|for|function|idle_timeout|if|in|inline|interface|let|manual|match|migrate|module|namespace|native|partial|pattern|pure|raise|receive|receives|return|rust|server|spawn|spawn_link|struct|supervisor|true|try|type|unchecked|use|while)$";
+    const TYPES = r"^(?:atom|bool|bytes|float|int|int64|json|list|map|number|pid|ref|regex|stream|string|task|unknown|void|\p{Lu}.*)$";
+
+    // Comment, regular expression, atom, annotation, number, the start of a
+    // string, a name after a dot, word, anything else; then what is left.
+    const TOKEN = r"^(?:(//[^\n]*)|(r\"(?:\\.|[^\"\\\n])*+(?:\"[a-z]*)?)|(#\"(?:\\.|[^\"\\\n])*+\"?|#[\p{L}_]\w*[?!]?)|(@\p{L}[\w.]*)|(\d\w*(?:\.\d\w*)?)|((?:sql|html)?)(\"\"\"|\")|(\.\.+|\.[\p{Ll}_]\w*)|(\w+)|(.))(.*)$"s;
+
+    // Text of a string up to its end or a `${`: in one line, over lines, and
+    // between `"""`.
+    const LINE = r"^((?:\\.|\$(?!\{)|[^\\$\"\n])*+)(\$\{|\"|)(.*)$"s;
+    const LINES = r"^((?:\\.|\$(?!\{)|[^\\$\"])*+)(\$\{|\"|)(.*)$"s;
+    const BLOCK = r"^((?:\\.|\$(?!\{)|\"(?!\"\")|[^\\$\"])*+)(\$\{|\"\"\"|)(.*)$"s;
+
+    // What the code stands in: nothing, or the `${...}` of a string that is
+    // on one line or on several.
+    type Hole = #none | #line | #lines;
+
+    /// Colours `code` up to its end, or up to the `}` (or the line's end)
+    /// that closes a hole. Gives what is left, and the pieces, last one first.
+    function potion(code: string, hole: Hole, before: list<Html>): (string, list<Html>) {
+        let left = code;
+        let out = before;
+        let depth = 0;
+        while (const Ok([comment, regular, name, annotation, digits, sigil, quotes, field, word, other, rest]) = Regex.captures(left, TOKEN)) {
+            if (hole != #none && other == "}" && depth == 0 || hole == #line && other == "\n") {
+                break;
+            }
+            if (quotes != "") {
+                const shape = quotes == "\"\"\"" ? BLOCK : sigil == "" ? LINE : LINES;
+                const (after, made) = string(quotes, rest, shape, sigil == "" && quotes == "\"", [piece(#keyword, sigil), ...out]);
+                left = after;
+                out = made;
+                continue;
+            }
+            depth += match (other) {
+                "{" -> 1,
+                "}" -> -1,
+                _ -> 0,
+            };
+            out = [
+                piece(#comment, comment),
+                piece(#string, regular),
+                piece(#atom, name),
+                piece(#keyword, annotation),
+                piece(#number, digits),
+                piece(word_kind(word, rest), word),
+                html"${field}${other}",
+                ...out,
+            ];
+            left = rest;
+        }
+        return (left, out);
+    }
+
+    function word_kind(word: string, rest: string): Kind {
+        if (Regex.matches(word, KEYWORDS) && !Regex.matches(rest, r"^:") || word == "test" && Regex.matches(rest, r"^\s*\"")) {
+            return #keyword;
+        }
+        return Regex.matches(word, TYPES) ? #type : #none;
+    }
+
+    /// Colours a string after its opening quotes, the code in its `${...}` as
+    /// code. Gives what comes after it, and the pieces, last one first.
+    function string(quotes: string, code: string, shape: regex, one_line: bool, before: list<Html>): (string, list<Html>) {
+        let start = quotes;
+        let left = code;
+        let out = before;
+        while (const Ok([text, end, rest]) = Regex.captures(left, shape)) {
+            if (end != "\${") {
+                return (rest, [piece(#string, "${start}${text}${end}"), ...out]);
+            }
+            const (after, inside) = potion(rest, one_line ? #line : #lines, [piece(#hole, end), piece(#string, "${start}${text}"), ...out]);
+            const "}" + next = after else {
+                return (after, inside);
+            };
+            start = "";
+            left = next;
+            out = [piece(#hole, "}"), ...inside];
+        }
+        return (left, out);
+    }
+
+    // The other languages.
+
+    /// `tokens` finds every piece of the code. `single` is what stands
+    /// between single quotes.
+    struct Language(tokens: regex, comment: regex, keywords: regex = r"^(?!)", single: #string | #atom = #string);
+
+    function kind_in(l: Language, token: string): Kind -> match (token) {
+        "\"" | "'" -> #none,
+        "\"" + _ -> #string,
+        "'" + _ -> l.single,
+        _ -> Regex.matches(token, l.comment) ? #comment
+            : Regex.matches(token, r"^\d") ? #number
+            : Regex.matches(token, l.keywords) ? #keyword
+            : #none,
+    };
+
+    const SHELL = r"(?<!\S)#[^\n]*|\"(?:\\.|[^\"\\\n])*+\"?|'(?:\\.|[^'\\\n])*+'?|\d\w*(?:\.\d\w*)?|\w+|."s;
+    const ELIXIR = r"(?<!\S)#[^\n]*|\"(?:\\.|[^\"\\\n])*+\"?|\d\w*(?:\.\d\w*)?|\w+|."s;
+    const ERLANG = r"(?<!\S)%[^\n]*|\"(?:\\.|[^\"\\\n])*+\"?|'(?:\\.|[^'\\\n])*+'?|\d\w*(?:\.\d\w*)?|\w+|."s;
+    const SQL = r"(?<!\S)--[^\n]*|'(?:\\.|[^'\\\n])*+'?|\d\w*(?:\.\d\w*)?|\w+|."s;
+
+    function written(language: string): Option<Language> -> match (language) {
+        "bash" | "sh" -> Ok(Language(SHELL, r"^#.")),
+        "toml" -> Ok(Language(SHELL, r"^#.", r"^(?:true|false)$")),
+        "elixir" -> Ok(Language(ELIXIR, r"^#.", r"^(?:def|defmodule|defp|do|end|fn|if|case|cond|alias|import|use|true|false|nil|when)$")),
+        "erlang" -> Ok(Language(ERLANG, r"^%.", r"^(?:case|of|end|fun|if|when|receive|after|try|catch)$", #atom)),
+        "sql" -> Ok(Language(SQL, r"^--", r"^(?:add|alter|and|as|by|check|column|create|default|delete|extension|foreign|from|group|index|insert|into|join|key|left|not|null|on|or|order|primary|references|returning|select|set|table|type|unique|update|values|where)$"i)),
+        _ -> #none,
+    };
+}
