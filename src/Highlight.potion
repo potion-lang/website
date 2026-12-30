@@ -23,7 +23,7 @@ module Highlight {
     // Potion.
 
     const KEYWORDS = r"^(?:after|as|assert|break|call|cast|const|continue|defer|else|export|extern|elixir|false|for|function|idle_timeout|if|in|inline|interface|let|manual|match|migrate|module|namespace|native|partial|pattern|pure|raise|receive|receives|return|rust|server|spawn|spawn_link|struct|supervisor|true|try|type|unchecked|use|while)$";
-    const TYPES = r"^(?:atom|bool|bytes|float|int|int64|json|list|map|number|pid|ref|regex|stream|string|task|unknown|void|\p{Lu}.*)$";
+    const TYPES = r"^(?:atom|bool|bytes|float|int|int64|json|list|map|number|pid|ref|regex|stream|string|tagged|task|unknown|void|\p{Lu}.*)$";
 
     // Comment, regular expression, atom, annotation, number, the start of a
     // string, a name after a dot, word, anything else; then what is left.
